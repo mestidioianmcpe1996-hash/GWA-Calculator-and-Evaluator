@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GWA Calculator | Scholarship Evaluator</title>
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+    <nav>
+        <a href="index.html" class="active">Home</a>
+        <a href="about.html">About</a>
+    </nav>
+    <div class="container">
+        
+        <!-- ===== HEADER ===== -->
+        <div class="header">
+            <h1>
+                GWA Calculator and Scholarship Evaluator
+                <span id="subjectCount">0 subjects</span>
+            </h1>
+            <button class="clear-btn" id="clearAllBtn">✕ Clear all</button>
+        </div>
+
+        <!-- ===== INPUT FORM ===== -->
+        <div class="input-form" id="inputForm">
+            <div class="input-group">
+                <label for="subjectInput">Subject</label>
+                <input type="text" id="subjectInput" placeholder="e.g., Mathematics" />
+            </div>
+            <div class="input-group">
+                <label for="unitsInput">Units</label>
+                <input type="number" id="unitsInput" placeholder="e.g., 3" min="0.5" step="0.5" />
+            </div>
+            <div class="input-group">
+                <label for="gradeInput">Grade</label>
+                <input type="number" id="gradeInput" placeholder="e.g., 1.5" min="1.0" max="5.0" step="0.01" />
+            </div>
+            <button class="add-btn" id="addBtn">+ Add Subject</button>
+        </div>
+
+        <!-- ===== TABLE ===== -->
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width:40px;">#</th>
+                        <th style="min-width:160px;">Subject</th>
+                        <th style="width:80px;">Units</th>
+                        <th style="width:90px;">Grade</th>
+                        <th style="width:110px;">Equivalent</th>
+                        <th style="width:50px;"></th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <tr class="empty-row">
+                        <td colspan="6">No subjects added yet. Add your first subject above!</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- ===== EVALUATE SECTION ===== -->
+        <div class="evaluate-section">
+            <button class="evaluate-btn" id="evaluateBtn" disabled>📊 Evaluate</button>
+            <div class="results" id="resultsContainer">
+                <div class="result-item">
+                    <span class="label">Total Units</span>
+                    <span class="value" id="totalUnits">—</span>
+                </div>
+                <div class="result-item">
+                    <span class="label">Total Equiv.</span>
+                    <span class="value" id="totalEquivalent">—</span>
+                </div>
+                <div class="result-item">
+                    <span class="label">GWA</span>
+                    <span class="value highlight" id="gwaResult">—</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== SCHOLARSHIP SECTION ===== -->
+        <div class="scholarship-section" id="scholarshipSection">
+            <h3>🎓 Scholarship Eligibility</h3>
+            <div class="scholarship-result" id="scholarshipResult">
+                <p style="color: #b0a0a4; font-style: italic;">Add subjects and click "Evaluate" to check eligibility.</p>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p class="copyright">&copy; 2026 IGMSTD - WIT GWA Calculator. All rights reserved.</p>
+    </footer>
+
+    <!-- ===== JAVASCRIPT ===== -->
+    <script>
+       // ===== GWA CALCULATOR – SIMPLIFIED =====
+
+// ---- State ----
+let subjects = [];
+
+// ---- DOM Elements ----
+const subjectInput = document.getElementById('subjectInput');
+const unitsInput = document.getElementById('unitsInput');
+const gradeInput = document.getElementById('gradeInput');
+const addBtn = document.getElementById('addBtn');
+const tableBody = document.getElementById('tableBody');
+const subjectCount = document.getElementById('subjectCount');
+const evaluateBtn = document.getElementById('evaluateBtn');
+const totalUnits = document.getElementById('totalUnits');
+const totalEquivalent = document.getElementById('totalEquivalent');
+const gwaResult = document.getElementById('gwaResult');
+const clearAllBtn = document.getElementById('clearAllBtn');
+const scholarshipResult = document.getElementById('scholarshipResult');
+
+// ---- Get input values ----
+function getInputs() {
+    const name = subjectInput.value.trim();
+    const units = parseFloat(unitsInput.value);
+    const grade = parseFloat(gradeInput.value);
+
+    let errors = [];
+    if (!name) errors.push('Subject name is required.');
+    if (isNaN(units) || units <= 0) errors.push('Units must be a positive number.');
+    if (isNaN(grade) || grade < 1.0 || grade > 5.0) errors.push('Grade must be between 1.0 and 5.0.');
+
+    return { name, units, grade, errors };
+}
+
+// ---- Add subject ----
+function addSubject() {
+    const { name, units, grade, errors } = getInputs();
+
+    if (errors.length > 0) {
+        alert(errors.join('\n'));
+        return;
+    }
+
+    // Add to subjects array
+    subjects.push({
+        id: Date.now(),
+        name: name,
+        units: units,
+        grade: grade,
+        equivalent: grade * units
+    });
+
+    // Clear inputs
+    subjectInput.value = '';
+    unitsInput.value = '';
+    gradeInput.value = '';
+    subjectInput.focus();
+
+    updateDisplay();
+}
+
+// ---- Delete subject ----
+function deleteSubject(id) {
+    if (!confirm('Remove this subject?')) return;
+    subjects = subjects.filter(s => s.id !== id);
+    updateDisplay();
+}
+
+// ---- Clear all ----
+function clearAll() {
+    if (subjects.length === 0) return;
+    if (!confirm('Remove all subjects?')) return;
+    subjects = [];
+    updateDisplay();
+}
+
+// ---- Check scholarship ----
+function checkScholarship(gwa) {
+    // Check if any grade is below 2.5
+    const hasGradeBelow2_5 = subjects.some(s => s.grade > 2.5);
+
+    // 100% Scholarship: 1.0 to 1.5
+    if (gwa >= 1.0 && gwa <= 1.5) {
+        if (!hasGradeBelow2_5) {
+            return {
+                status: '100% Scholarship',
+                badge: '🏆',
+                class: 'scholarship-100',
+                description: 'You qualify for a FULL scholarship (100% discount on tuition)'
+            };
+        } else {
+            return {
+                status: 'Not Eligible',
+                badge: '📚',
+                class: 'scholarship-none',
+                description: 'You have a grade below 2.5. Scholarship not awarded.'
+            };
+        }
+    }
+    // 50% Scholarship: 1.5 to 2.25 AND all grades <= 2.5
+    else if (gwa > 1.5 && gwa <= 2.25) {
+        if (!hasGradeBelow2_5) {
+            return {
+                status: '50% Scholarship',
+                badge: '🌟',
+                class: 'scholarship-50',
+                description: 'You qualify for a 50% discount on tuition (all grades ≤ 2.5)'
+            };
+        } else {
+            return {
+                status: 'Not Eligible',
+                badge: '📚',
+                class: 'scholarship-none',
+                description: 'You have a grade below 2.5. Scholarship not awarded.'
+            };
+        }
+    }
+    // No scholarship
+    else {
+        let reason = 'Your GWA does not meet the scholarship requirements.';
+        if (gwa > 2.25) reason = 'Your GWA is above the required threshold (2.25).';
+        else if (gwa < 1.0) reason = 'GWA below 1.0 is invalid.';
+        return {
+            status: 'Not Eligible',
+            badge: '📚',
+            class: 'scholarship-none',
+            description: reason
+        };
+    }
+}
+
+// ---- Display table ----
+function displayTable() {
+    // If no subjects
+    if (subjects.length === 0) {
+        tableBody.innerHTML = `<tr class="empty-row"><td colspan="6">No subjects added yet. Add your first subject above!</td></tr>`;
+        evaluateBtn.disabled = true;
+        subjectCount.textContent = '0 subjects';
+        return;
+    }
+
+    // Build table rows
+    let html = '';
+    subjects.forEach((s, index) => {
+        html += `
+            <tr>
+                <td>${index + 1}</td>
+                <td class="subject-name">${s.name}</td>
+                <td>${s.units}</td>
+                <td>${s.grade.toFixed(2)}</td>
+                <td>${s.equivalent.toFixed(2)}</td>
+                <td>
+                    <button class="delete-btn" data-id="${s.id}">✕</button>
+                </td>
+            </tr>
+        `;
+    });
+    tableBody.innerHTML = html;
+
+    // Delete buttons
+    document.querySelectorAll('.delete-btn').forEach(btn => {
+        btn.onclick = function() {
+            deleteSubject(parseInt(this.dataset.id));
+        };
+    });
+
+    evaluateBtn.disabled = false;
+    subjectCount.textContent = `${subjects.length} subject${subjects.length > 1 ? 's' : ''}`;
+}
+
+// ---- Display statistics ----
+function displayStats() {
+    if (subjects.length === 0) {
+        totalUnits.textContent = '—';
+        totalEquivalent.textContent = '—';
+        gwaResult.textContent = '—';
+        scholarshipResult.className = 'scholarship-result';
+        scholarshipResult.innerHTML = `<p style="color: #b0a0a4; font-style: italic;">Add subjects and click "Evaluate" to check eligibility.</p>`;
+        return;
+    }
+
+    // Calculate GWA
+    let sumUnits = 0;
+    let sumEquivalent = 0;
+    subjects.forEach(s => {
+        sumUnits += s.units;
+        sumEquivalent += s.equivalent;
+    });
+    const gwa = sumEquivalent / sumUnits;
+
+    totalUnits.textContent = sumUnits.toFixed(1);
+    totalEquivalent.textContent = sumEquivalent.toFixed(2);
+    gwaResult.textContent = gwa.toFixed(2);
+}
+
+// ---- Evaluate ----
+function evaluate() {
+    if (subjects.length === 0) {
+        alert('Add at least one subject first.')
+        return;
+    }
+
+    // Calculate GWA
+    let sumUnits = 0;
+    let sumEquivalent = 0;
+    subjects.forEach(s => {
+        sumUnits += s.units;
+        sumEquivalent += s.equivalent;
+    });
+    const gwa = sumEquivalent / sumUnits;
+
+    if (isNaN(gwa)) {
+        scholarshipResult.className = 'scholarship-result';
+        scholarshipResult.innerHTML = `<p style="color: #b0a0a4; font-style: italic;">Unable to calculate GWA. Please check your inputs.</p>`;
+        return;
+    }
+
+    // Check scholarship
+    const scholarship = checkScholarship(gwa);
+
+    // Show result
+    scholarshipResult.className = 'scholarship-result ' + scholarship.class;
+    scholarshipResult.innerHTML = `
+        <span class="scholarship-icon">${scholarship.badge}</span>
+        <span class="scholarship-status">${scholarship.status}</span>
+        <span class="scholarship-badge">GWA: ${gwa.toFixed(2)}</span>
+        <span class="scholarship-description">${scholarship.description}</span>
+    `;
+
+    // Animation
+    gwaResult.style.transition = 'transform 0.2s';
+    gwaResult.style.transform = 'scale(1.2)';
+    setTimeout(() => {
+        gwaResult.style.transform = 'scale(1)';
+    }, 250);
+
+    // Scroll to scholarship
+    document.getElementById('scholarshipSection').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+// ---- Update all displays ----
+function updateDisplay() {
+    displayTable();
+    displayStats();
+}
+
+// ---- Event Listeners ----
+addBtn.onclick = addSubject;
+
+document.getElementById('inputForm').onkeydown = function(e) {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        addSubject();
+    }
+};
+
+evaluateBtn.onclick = evaluate;
+clearAllBtn.onclick = clearAll;
+
+// ---- Start ----
+updateDisplay();
+subjectInput.focus();
+       
+    </script>
+
+</body>
+</html>
